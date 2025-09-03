@@ -1,0 +1,48 @@
+<mat-card class="store-card">
+  <mat-card-header>
+    <div mat-card-avatar class="store-avatar">
+      <mat-icon>store</mat-icon>
+    </div>
+    <mat-card-title>{{store.name}}</mat-card-title>
+    <mat-card-subtitle>{{store.code}}</mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    <div class="store-details">
+      <div class="detail-item">
+        <mat-icon class="detail-icon">location_on</mat-icon>
+        <span class="detail-text">
+          {{store.address.city}}, {{store.address.state}}
+        </span>
+      </div>
+      
+      <div class="detail-item">
+        <mat-icon class="detail-icon">phone</mat-icon>
+        <span class="detail-text">{{store.phone}}</span>
+      </div>
+      
+      <div class="detail-item">
+        <mat-icon class="detail-icon">email</mat-icon>
+        <span class="detail-text">{{store.email}}</span>
+      </div>
+
+      <div class="status-container">
+        <mat-chip [color]="getStatusColor()" selected>
+          {{getStatusText()}}
+        </mat-chip>
+      </div>
+    </div>
+  </mat-card-content>
+
+  <mat-card-actions *ngIf="showActions">
+    <button mat-icon-button (click)="onView()" matTooltip="View Details">
+      <mat-icon>visibility</mat-icon>
+    </button>
+    <button mat-icon-button (click)="onEdit()" matTooltip="Edit Store">
+      <mat-icon>edit</mat-icon>
+    </button>
+    <button mat-icon-button color="warn" (click)="onDelete()" matTooltip="Delete Store">
+      <mat-icon>delete</mat-icon>
+    </button>
+  </mat-card-actions>
+</mat-card>

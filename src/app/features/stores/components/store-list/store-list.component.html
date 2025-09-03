@@ -1,0 +1,148 @@
+<div class="store-list-container">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>Store Management</mat-card-title>
+      <mat-card-subtitle>Manage your store locations and details</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <!-- Search and Actions -->
+      <div class="list-controls">
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-label>Search stores...</mat-label>
+          <input matInput [formControl]="searchControl" placeholder="Name, code, or city">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+
+        <button 
+          mat-raised-button 
+          color="primary" 
+          (click)="onCreateStore()" 
+          *ngIf="canCreateStore()">
+          <mat-icon>add</mat-icon>
+          New Store
+        </button>
+      </div>
+
+      <!-- Loading Spinner -->
+      <div class="loading-container" *ngIf="isLoading">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Loading stores...</p>
+      </div>
+
+      <!-- Stores Table -->
+      <div class="table-container" *ngIf="!isLoading">
+        <table mat-table [dataSource]="stores" class="stores-table">
+          <!-- Code Column -->
+          <ng-container matColumnDef="code">
+            <th mat-header-cell *matHeaderCellDef>Code</th>
+            <td mat-cell *matCellDef="let store">
+              <span class="store-code">{{store.code}}</span>
+            </td>
+          </ng-container>
+
+          <!-- Name Column -->
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>Store Name</th>
+            <td mat-cell *matCellDef="let store">
+              <div class="store-name">
+                <strong>{{store.name}}</strong>
+                <small>{{store.address.street}}</small>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- City Column -->
+          <ng-container matColumnDef="city">
+            <th mat-header-cell *matHeaderCellDef>Location</th>
+            <td mat-cell *matCellDef="let store">
+              {{store.address.city}}, {{store.address.state}}
+            </td>
+          </ng-container>
+
+          <!-- Phone Column -->
+          <ng-container matColumnDef="phone">
+            <th mat-header-cell *matHeaderCellDef>Phone</th>
+            <td mat-cell *matCellDef="let store">{{store.phone}}</td>
+          </ng-container>
+
+          <!-- Manager Column -->
+          <ng-container matColumnDef="manager">
+            <th mat-header-cell *matHeaderCellDef>Manager</th>
+            <td mat-cell *matCellDef="let store">
+              <span class="manager-id">ID: {{store.managerId}}</span>
+            </td>
+          </ng-container>
+
+          <!-- Status Column -->
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let store">
+              <mat-chip [color]="getStatusColor(store.isActive)" selected>
+                {{getStatusText(store.isActive)}}
+              </mat-chip>
+            </td>
+          </ng-container>
+
+          <!-- Actions Column -->
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let store">
+              <button 
+                mat-icon-button 
+                (click)="onViewStore(store)" 
+                matTooltip="View Details">
+                <mat-icon>visibility</mat-icon>
+              </button>
+              <button 
+                mat-icon-button 
+                (click)="onEditStore(store)" 
+                matTooltip="Edit Store"
+                *ngIf="canEditStore()">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button 
+                mat-icon-button 
+                color="warn" 
+                (click)="onDeleteStore(store)" 
+                matTooltip="Delete Store"
+                *ngIf="canEditStore()">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+        </table>
+
+        <!-- Empty State -->
+        <div class="empty-state" *ngIf="stores.length === 0">
+          <mat-icon class="empty-icon">store</mat-icon>
+          <h3>No stores found</h3>
+          <p *ngIf="searchControl.value">Try adjusting your search criteria</p>
+          <p *ngIf="!searchControl.value">Get started by creating your first store</p>
+          <button 
+            mat-raised-button 
+            color="primary" 
+            (click)="onCreateStore()" 
+            *ngIf="canCreateStore() && !searchControl.value">
+            <mat-icon>add</mat-icon>
+            Create Store
+          </button>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-container" *ngIf="!isLoading && totalPages > 1">
+        <mat-paginator 
+          [length]="totalItems"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="[5, 10, 25, 50]"
+          (page)="onPageChange($event.pageIndex + 1)"
+          showFirstLastButtons>
+        </mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

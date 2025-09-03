@@ -1,0 +1,88 @@
+<div class="store-detail-container" *ngIf="!isLoading && store">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>{{store.name}}</mat-card-title>
+      <mat-card-subtitle>Store Code: {{store.code}}</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div class="store-info-grid">
+        <div class="info-section">
+          <h3>Store Information</h3>
+          <div class="info-item">
+            <span class="label">Name:</span>
+            <span class="value">{{store.name}}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Code:</span>
+            <span class="value">{{store.code}}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Status:</span>
+            <mat-chip [color]="store.isActive ? 'primary' : 'warn'" selected>
+              {{store.isActive ? 'Active' : 'Inactive'}}
+            </mat-chip>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3>Contact Information</h3>
+          <div class="info-item">
+            <span class="label">Phone:</span>
+            <span class="value">{{store.phone}}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Email:</span>
+            <span class="value">{{store.email}}</span>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3>Address</h3>
+          <div class="address">
+            <div>{{store.address.street}}</div>
+            <div>{{store.address.city}}, {{store.address.state}} {{store.address.zipCode}}</div>
+            <div>{{store.address.country}}</div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3>Management</h3>
+          <div class="info-item">
+            <span class="label">Manager ID:</span>
+            <span class="value">{{store.managerId}}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Region ID:</span>
+            <span class="value">{{store.regionId}}</span>
+          </div>
+        </div>
+      </div>
+    </mat-card-content>
+
+    <mat-card-actions>
+      <button mat-raised-button color="primary" (click)="onEdit()">
+        <mat-icon>edit</mat-icon>
+        Edit Store
+      </button>
+      <button mat-button (click)="onBack()">
+        <mat-icon>arrow_back</mat-icon>
+        Back to List
+      </button>
+    </mat-card-actions>
+  </mat-card>
+
+  <mat-card class="employees-section">
+    <mat-card-header>
+      <mat-card-title>Employees</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <app-employee-list [storeId]="store.id"></app-employee-list>
+    </mat-card-content>
+  </mat-card>
+</div>
+
+<div class="loading-container" *ngIf="isLoading">
+  <mat-spinner diameter="40"></mat-spinner>
+  <p>Loading store details...</p>
+</div>
