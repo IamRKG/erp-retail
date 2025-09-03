@@ -13,7 +13,11 @@ import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { MatSortModule, MatSort } from '@angular/material/sort';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog } from '@angular/material/dialog';
+import { SelectionModel } from '@angular/cdk/collections';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged, startWith } from 'rxjs';
 import { Store } from '../../../../core/models/store.model';
 import { StoreService } from '../../../../core/services/store.service';
@@ -21,6 +25,7 @@ import { ErrorHandlerService } from '../../../../core/services/error-handler.ser
 import { AuthService } from '../../../../core/services/auth.service';
 import { UserRole } from '../../../../core/models/user.model';
 import { ConfirmationDialogComponent } from '../../../../shared/components/confirmation-dialog/confirmation-dialog.component';
+import { EmployeeAssignmentDialogComponent } from '../employee-assignment-dialog/employee-assignment-dialog.component';
 
 interface StoreTableData {
   id: string;
@@ -51,7 +56,10 @@ interface StoreTableData {
     MatPaginatorModule,
     MatSortModule,
     MatProgressSpinnerModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatCheckboxModule,
+    MatMenuModule,
+    MatDividerModule
   ]
 })
 export class StoreListComponent implements OnInit, OnDestroy, AfterViewInit {
@@ -59,9 +67,19 @@ export class StoreListComponent implements OnInit, OnDestroy, AfterViewInit {
   @ViewChild(MatSort) sort!: MatSort;
   
   dataSource = new MatTableDataSource<StoreTableData>([]);
+  baseDisplayedColumns: string[] = ['name', 'address', 'manager', 'employeeCount', 'status', 'actions'];
   displayedColumns: string[] = ['name', 'address', 'manager', 'employeeCount', 'status', 'actions'];
   isLoading = false;
   searchControl = new FormControl('');
+  selection = new SelectionModel<StoreTableData>(true, []);
+  
+  // Bulk operations state
+  isBulkOperationMode = false;
+  bulkOperationInProgress = false;
+  
+  // Sort state tracking
+  currentSortField = '';
+  currentSortDirection = '';
   
   private destroy$ = new Subject<void>();
 
@@ -90,6 +108,30 @@ export class StoreListComponent implements OnInit, OnDestroy, AfterViewInit {
              data.manager.toLowerCase().includes(searchText) ||
              data.status.toLowerCase().includes(searchText);
     };
+
+    // Custom sort function for complex data
+    this.dataSource.sortingDataAccessor = (data: StoreTableData, sortHeaderId: string) => {
+      switch (sortHeaderId) {
+        case 'name':
+          return data.name.toLowerCase();
+        case 'address':
+          return data.address.toLowerCase();
+        case 'manager':
+          return data.manager.toLowerCase();
+        case 'employeeCount':
+          return data.employeeCount;
+        case 'status':
+          return data.status;
+        default:
+          return (data as any)[sortHeaderId];
+      }
+    };
+
+    // Track sort changes for visual feedback
+    this.sort.sortChange.subscribe(sortState => {
+      this.currentSortField = sortState.active;
+      this.currentSortDirection = sortState.direction;
+    });
   }
 
   ngOnDestroy(): void {
@@ -98,11 +140,13 @@ export class StoreListComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   canCreateStore(): boolean {
-    return true; // Temporarily disabled for demo
+    return this.authService.hasAnyRole([UserRole.ADMIN, UserRole.REGIONAL_MANAGER]);
+    //return true; // Temporarily disabled for demo
   }
 
   canEditStore(): boolean {
-    return true; // Temporarily disabled for demo
+    return this.authService.hasAnyRole([UserRole.ADMIN, UserRole.REGIONAL_MANAGER]);
+    //return true; // Temporarily disabled for demo
   }
 
   private setupSearch(): void {
@@ -153,15 +197,27 @@ export class StoreListComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private getManagerName(managerId: string): string {
-    // In a real app, you'd fetch the manager details
-    // For now, return a formatted ID
-    return `Manager #${managerId.substring(0, 8)}`;
+    // Map manager IDs to actual names for better display
+    const managerNames: { [key: string]: string } = {
+      'user2': 'John Manager',
+      'user5': 'Lisa Manager',
+      'user6': 'David Manager', 
+      'user7': 'Emma Rodriguez',
+      'user8': 'James Wilson'
+    };
+    return managerNames[managerId] || `Manager #${managerId.substring(0, 8)}`;
   }
 
   private getEmployeeCount(storeId: string): number {
-    // In a real app, you'd fetch employee count from the service
-    // For demo, return random count
-    return Math.floor(Math.random() * 50) + 5;
+    // Generate consistent employee counts based on store ID
+    const counts: { [key: string]: number } = {
+      'store1': 25,
+      'store2': 18,
+      'store3': 22,
+      'store4': 15,
+      'store5': 8
+    };
+    return counts[storeId] || Math.floor(Math.random() * 30) + 5;
   }
 
   onCreateStore(): void {
@@ -236,5 +292,289 @@ export class StoreListComponent implements OnInit, OnDestroy, AfterViewInit {
 
   getTotalEmployees(): number {
     return this.dataSource.data.reduce((total, store) => total + store.employeeCount, 0);
+  }
+
+  // Sort state helpers
+  getSortIcon(column: string): string {
+    if (this.currentSortField !== column) return 'swap_vert';
+    return this.currentSortDirection === 'asc' ? 'keyboard_arrow_up' : 'keyboard_arrow_down';
+  }
+
+  isSorted(column: string): boolean {
+    return this.currentSortField === column;
+  }
+
+  // Selection and Bulk Operations
+  isAllSelected(): boolean {
+    const numSelected = this.selection.selected.length;
+    const numRows = this.dataSource.data.length;
+    return numSelected === numRows;
+  }
+
+  masterToggle(): void {
+    this.isAllSelected() ?
+      this.selection.clear() :
+      this.dataSource.data.forEach(row => this.selection.select(row));
+    
+    this.updateBulkOperationMode();
+  }
+
+  checkboxLabel(row?: StoreTableData): string {
+    if (!row) {
+      return `${this.isAllSelected() ? 'select' : 'deselect'} all`;
+    }
+    return `${this.selection.isSelected(row) ? 'deselect' : 'select'} row ${row.name}`;
+  }
+
+  onSelectionChange(): void {
+    this.updateBulkOperationMode();
+  }
+
+  private updateBulkOperationMode(): void {
+    this.isBulkOperationMode = this.selection.selected.length > 0;
+    this.updateDisplayedColumns();
+  }
+
+  toggleBulkMode(): void {
+    this.isBulkOperationMode = !this.isBulkOperationMode;
+    if (!this.isBulkOperationMode) {
+      this.selection.clear();
+    }
+    this.updateDisplayedColumns();
+  }
+
+  private updateDisplayedColumns(): void {
+    this.displayedColumns = this.isBulkOperationMode 
+      ? ['select', ...this.baseDisplayedColumns]
+      : this.baseDisplayedColumns;
+  }
+
+  getSelectedCount(): number {
+    return this.selection.selected.length;
+  }
+
+  // Bulk Operations
+  onBulkAssignEmployees(): void {
+    if (this.selection.selected.length === 0) return;
+
+    const selectedStores = this.selection.selected.map(item => item.originalStore);
+    
+    const dialogRef = this.dialog.open(EmployeeAssignmentDialogComponent, {
+      width: '900px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      data: {
+        stores: selectedStores,
+        mode: 'assign',
+        title: `Assign Employees to ${selectedStores.length} Store(s)`
+      },
+      disableClose: true
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result?.success) {
+        this.errorHandler.showSuccess(result.message);
+        this.loadStores(); // Refresh data
+        this.selection.clear();
+        this.updateBulkOperationMode();
+      }
+    });
+  }
+
+  onBulkReassignEmployees(): void {
+    if (this.selection.selected.length === 0) return;
+
+    const selectedStores = this.selection.selected.map(item => item.originalStore);
+    
+    const dialogRef = this.dialog.open(EmployeeAssignmentDialogComponent, {
+      width: '900px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      data: {
+        stores: selectedStores,
+        mode: 'reassign',
+        title: `Reassign Employees from ${selectedStores.length} Store(s)`
+      },
+      disableClose: true
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result?.success) {
+        this.errorHandler.showSuccess(result.message);
+        this.loadStores(); // Refresh data
+        this.selection.clear();
+        this.updateBulkOperationMode();
+      }
+    });
+  }
+
+  onBulkActivateStores(): void {
+    if (this.selection.selected.length === 0) return;
+
+    const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '450px',
+      data: {
+        title: 'Activate Stores',
+        message: `Are you sure you want to activate ${this.selection.selected.length} store(s)?`,
+        confirmText: 'Activate Stores',
+        cancelText: 'Cancel',
+        type: 'info',
+        details: this.selection.selected.map(store => store.name)
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        this.executeBulkStatusUpdate(true);
+      }
+    });
+  }
+
+  onBulkDeactivateStores(): void {
+    if (this.selection.selected.length === 0) return;
+
+    const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '450px',
+      data: {
+        title: 'Deactivate Stores',
+        message: `Are you sure you want to deactivate ${this.selection.selected.length} store(s)?`,
+        confirmText: 'Deactivate Stores',
+        cancelText: 'Cancel',
+        type: 'warning',
+        details: this.selection.selected.map(store => store.name)
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        this.executeBulkStatusUpdate(false);
+      }
+    });
+  }
+
+  onBulkDeleteStores(): void {
+    if (this.selection.selected.length === 0) return;
+
+    const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '450px',
+      data: {
+        title: 'Delete Multiple Stores',
+        message: `Are you sure you want to permanently delete ${this.selection.selected.length} store(s)?`,
+        confirmText: 'Delete All',
+        cancelText: 'Cancel',
+        type: 'danger',
+        details: [
+          ...this.selection.selected.map(store => `${store.name} (${store.originalStore.code})`),
+          'This action cannot be undone'
+        ]
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        this.executeBulkDelete();
+      }
+    });
+  }
+
+  private executeBulkStatusUpdate(isActive: boolean): void {
+    this.bulkOperationInProgress = true;
+    const selectedStores = this.selection.selected;
+    const totalOperations = selectedStores.length;
+    let completedOperations = 0;
+
+    const operations = selectedStores.map(storeData => 
+      this.storeService.updateStore(storeData.id, { isActive })
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (response) => {
+            completedOperations++;
+            if (response.success) {
+              // Update local data
+              storeData.isActive = isActive;
+              storeData.status = isActive ? 'Active' : 'Inactive';
+            }
+            
+            if (completedOperations === totalOperations) {
+              this.bulkOperationInProgress = false;
+              this.errorHandler.showSuccess(
+                `Successfully ${isActive ? 'activated' : 'deactivated'} ${completedOperations} store(s)`
+              );
+              this.selection.clear();
+              this.updateBulkOperationMode();
+              this.loadStores(); // Refresh to ensure consistency
+            }
+          },
+          error: (error) => {
+            completedOperations++;
+            this.errorHandler.handleError(`Failed to update store ${storeData.name}`, error);
+            
+            if (completedOperations === totalOperations) {
+              this.bulkOperationInProgress = false;
+            }
+          }
+        })
+    );
+  }
+
+  private executeBulkDelete(): void {
+    this.bulkOperationInProgress = true;
+    const selectedStores = this.selection.selected;
+    const totalOperations = selectedStores.length;
+    let completedOperations = 0;
+    let successfulDeletes = 0;
+
+    selectedStores.forEach(storeData => {
+      this.storeService.deleteStore(storeData.id)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (response) => {
+            completedOperations++;
+            if (response.success) {
+              successfulDeletes++;
+            }
+            
+            if (completedOperations === totalOperations) {
+              this.bulkOperationInProgress = false;
+              if (successfulDeletes > 0) {
+                this.errorHandler.showSuccess(`Successfully deleted ${successfulDeletes} store(s)`);
+                this.loadStores(); // Refresh data
+              }
+              this.selection.clear();
+              this.updateBulkOperationMode();
+            }
+          },
+          error: (error) => {
+            completedOperations++;
+            this.errorHandler.handleError(`Failed to delete store ${storeData.name}`, error);
+            
+            if (completedOperations === totalOperations) {
+              this.bulkOperationInProgress = false;
+            }
+          }
+        });
+    });
+  }
+
+  // Single store employee assignment
+  onAssignEmployees(element: StoreTableData): void {
+    const dialogRef = this.dialog.open(EmployeeAssignmentDialogComponent, {
+      width: '900px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      data: {
+        stores: [element.originalStore],
+        mode: 'assign',
+        title: `Assign Employees to ${element.name}`
+      },
+      disableClose: true
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result?.success) {
+        this.errorHandler.showSuccess(result.message);
+        this.loadStores(); // Refresh data to show updated employee counts
+      }
+    });
   }
 }

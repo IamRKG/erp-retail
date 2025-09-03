@@ -7,21 +7,29 @@ import { AuthGuard } from '../../core/guards/auth.guard';
 import { UserRole } from '../../core/models/user.model';
 
 const routes: Routes = [
-  {
+ {
     path: '',
-    component: StoreListComponent
+    component: StoreListComponent,
+    canActivate: [AuthGuard],
+    data: { roles: [UserRole.ADMIN, UserRole.REGIONAL_MANAGER, UserRole.STORE_MANAGER] }
   },
   {
     path: 'new',
-    component: StoreFormComponent
+    component: StoreFormComponent,
+    canActivate: [AuthGuard],
+    data: { roles: [UserRole.ADMIN, UserRole.REGIONAL_MANAGER] }
   },
   {
     path: ':id',
-    component: StoreDetailComponent
+    component: StoreDetailComponent,
+    canActivate: [AuthGuard],
+    data: { roles: [UserRole.ADMIN, UserRole.REGIONAL_MANAGER, UserRole.STORE_MANAGER] }
   },
   {
     path: ':id/edit',
-    component: StoreFormComponent
+    component: StoreFormComponent,
+    canActivate: [AuthGuard],
+    data: { roles: [UserRole.ADMIN, UserRole.REGIONAL_MANAGER] }
   }
 ];
 

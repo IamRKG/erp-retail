@@ -1,0 +1,13 @@
+/* features/auth/login/login.component.scss */
+.login-wrap {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.login-card {
+  width: 100%;
+  max-width: 420px;
+}
+.field { display: block; width: 100%; margin-bottom: 12px; }
+.submit { width: 100%; margin-top: 8px; }

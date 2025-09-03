@@ -117,18 +117,26 @@ export class MockDataService {
         managerId: 'user4',
         stores: [],
         isActive: true
+      },
+      {
+        id: 'region3',
+        name: 'West Region',
+        code: 'WEST',
+        managerId: 'user9',
+        stores: [],
+        isActive: true
       }
     ];
 
-    // Initialize stores
+    // Initialize stores with more comprehensive data
     this.stores = [
       {
         id: 'store1',
-        name: 'Downtown Store',
+        name: 'Downtown Flagship Store',
         code: 'DT001',
-        address: this.createAddress('123 Main St', 'New York', 'NY', '10001'),
+        address: this.createAddress('123 Main Street', 'New York', 'NY', '10001'),
         phone: '(555) 123-4567',
-        email: 'downtown@erp.com',
+        email: 'downtown@retailerp.com',
         managerId: 'user2',
         regionId: 'region1',
         isActive: true,
@@ -139,11 +147,11 @@ export class MockDataService {
       },
       {
         id: 'store2',
-        name: 'Mall Store',
-        code: 'ML002',
-        address: this.createAddress('456 Mall Blvd', 'Los Angeles', 'CA', '90210'),
+        name: 'Westfield Mall Store',
+        code: 'WM002',
+        address: this.createAddress('456 Mall Boulevard', 'Los Angeles', 'CA', '90210'),
         phone: '(555) 987-6543',
-        email: 'mall@erp.com',
+        email: 'westfield@retailerp.com',
         managerId: 'user5',
         regionId: 'region2',
         isActive: true,
@@ -154,17 +162,47 @@ export class MockDataService {
       },
       {
         id: 'store3',
-        name: 'Suburban Store',
-        code: 'SB003',
-        address: this.createAddress('789 Oak Ave', 'Chicago', 'IL', '60601'),
+        name: 'Suburban Plaza Store',
+        code: 'SP003',
+        address: this.createAddress('789 Oak Avenue', 'Chicago', 'IL', '60601'),
         phone: '(555) 456-7890',
-        email: 'suburban@erp.com',
+        email: 'suburban@retailerp.com',
         managerId: 'user6',
         regionId: 'region1',
         isActive: true,
         openingHours: this.createOpeningHours(),
         employees: [],
         createdAt: new Date('2023-03-10'),
+        updatedAt: new Date()
+      },
+      {
+        id: 'store4',
+        name: 'Metro Center Store',
+        code: 'MC004',
+        address: this.createAddress('321 Business District', 'Miami', 'FL', '33101'),
+        phone: '(555) 321-9876',
+        email: 'metro@retailerp.com',
+        managerId: 'user7',
+        regionId: 'region2',
+        isActive: true,
+        openingHours: this.createOpeningHours(),
+        employees: [],
+        createdAt: new Date('2023-04-05'),
+        updatedAt: new Date()
+      },
+      {
+        id: 'store5',
+        name: 'Riverside Outlet',
+        code: 'RO005',
+        address: this.createAddress('654 Riverside Drive', 'Seattle', 'WA', '98101'),
+        phone: '(555) 654-3210',
+        email: 'riverside@retailerp.com',
+        managerId: 'user8',
+        regionId: 'region3',
+        isActive: false,
+        openingHours: this.createOpeningHours(),
+        employees: [],
+        createdAt: new Date('2023-05-18'),
         updatedAt: new Date()
       }
     ];
@@ -227,6 +265,35 @@ export class MockDataService {
         storeId: 'store3',
         isActive: true,
         createdAt: new Date('2023-03-05')
+      },
+      {
+        id: 'user7',
+        email: 'manager4@erp.com',
+        firstName: 'Emma',
+        lastName: 'Rodriguez',
+        role: UserRole.STORE_MANAGER,
+        storeId: 'store4',
+        isActive: true,
+        createdAt: new Date('2023-04-01')
+      },
+      {
+        id: 'user8',
+        email: 'manager5@erp.com',
+        firstName: 'James',
+        lastName: 'Wilson',
+        role: UserRole.STORE_MANAGER,
+        storeId: 'store5',
+        isActive: true,
+        createdAt: new Date('2023-05-10')
+      },
+      {
+        id: 'user9',
+        email: 'regional3@erp.com',
+        firstName: 'Anna',
+        lastName: 'Chen',
+        role: UserRole.REGIONAL_MANAGER,
+        isActive: true,
+        createdAt: new Date('2023-01-03')
       }
     ];
 

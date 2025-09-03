@@ -48,7 +48,7 @@ export class AuthService {
       map(() => {
         const user = this.mockUsers.find(u => u.email === credentials.email);
         
-        if (!user || !this.validatePassword(credentials.password)) {
+        if (!user || !this.validatePassword(credentials.password as any)) {
           throw new Error('Invalid credentials');
         }
 
