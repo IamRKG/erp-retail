@@ -1,10 +1,20 @@
 import { TestBed } from '@angular/core/testing';
+import { RouterModule } from '@angular/router';
+import { Component } from '@angular/core';
 import { App } from './app';
+
+@Component({
+  template: '<div>Test Component</div>'
+})
+class TestComponent {}
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [App],
+      imports: [
+        App,
+        RouterModule.forRoot([])
+      ]
     }).compileComponents();
   });
 

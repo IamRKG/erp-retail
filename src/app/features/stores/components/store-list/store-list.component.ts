@@ -13,12 +13,14 @@ import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { MatSortModule, MatSort } from '@angular/material/sort';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog } from '@angular/material/dialog';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged, startWith } from 'rxjs';
 import { Store } from '../../../../core/models/store.model';
 import { StoreService } from '../../../../core/services/store.service';
 import { ErrorHandlerService } from '../../../../core/services/error-handler.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { UserRole } from '../../../../core/models/user.model';
+import { ConfirmationDialogComponent } from '../../../../shared/components/confirmation-dialog/confirmation-dialog.component';
 
 interface StoreTableData {
   id: string;
@@ -67,7 +69,8 @@ export class StoreListComponent implements OnInit, OnDestroy, AfterViewInit {
     private storeService: StoreService,
     private errorHandler: ErrorHandlerService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private dialog: MatDialog
   ) {}
 
   ngOnInit(): void {
@@ -174,21 +177,40 @@ export class StoreListComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onDeleteStore(element: StoreTableData): void {
-    if (confirm(`Are you sure you want to delete "${element.name}"?`)) {
-      this.storeService.deleteStore(element.id)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (response) => {
-            if (response.success) {
-              this.errorHandler.showSuccess('Store deleted successfully');
-              this.loadStores(); // Reload the data
+    const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '450px',
+      data: {
+        title: 'Delete Store',
+        message: `Are you sure you want to permanently delete "${element.name}"?`,
+        confirmText: 'Delete Store',
+        cancelText: 'Cancel',
+        type: 'danger',
+        details: [
+          `Store Code: ${element.originalStore.code}`,
+          `Address: ${element.address}`,
+          `Manager: ${element.manager}`,
+          'This action cannot be undone'
+        ]
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        this.storeService.deleteStore(element.id)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: (response) => {
+              if (response.success) {
+                this.errorHandler.showSuccess('Store deleted successfully');
+                this.loadStores(); // Reload the data
+              }
+            },
+            error: (error) => {
+              this.errorHandler.handleError('Failed to delete store', error);
             }
-          },
-          error: (error) => {
-            this.errorHandler.handleError('Failed to delete store', error);
-          }
-        });
-    }
+          });
+      }
+    });
   }
 
   getStatusColor(isActive: boolean): string {
